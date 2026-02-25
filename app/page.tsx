@@ -1,7 +1,14 @@
 "use client";
 
 import * as React from "react";
-import { PenLine, PanelRightClose, PanelRightOpen, Sun, Moon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  PenLine,
+  PanelRightClose,
+  PanelRightOpen,
+  Sun,
+  Moon,
+} from "lucide-react";
 import { Chat, type Message } from "@/components/chat";
 import { Stepper, type Phase } from "@/components/stepper";
 import { Editor } from "@/components/editor";
@@ -12,10 +19,7 @@ import {
   PublicationsSidebar,
   type Publication,
 } from "@/components/publications-sidebar";
-import {
-  PublicationForm,
-  type PublicationFormData,
-} from "@/components/publication-form";
+import { type PublicationFormData } from "@/components/publication-form";
 
 interface PublicationData {
   messages: Message[];
@@ -24,40 +28,73 @@ interface PublicationData {
   formData?: PublicationFormData;
 }
 
-type ViewMode = "main" | "form";
-
 export default function HomePage() {
-  // View mode state
-  const [viewMode, setViewMode] = React.useState<ViewMode>("main");
+  const router = useRouter();
 
-  // Publications state
-  const [publications, setPublications] = React.useState<Publication[]>([
-    {
-      id: "1",
-      title: "Getting Started with AI Writing",
-      status: "published",
-      createdAt: new Date(Date.now() - 86400000 * 2),
-      updatedAt: new Date(Date.now() - 3600000),
-    },
-    {
-      id: "2",
-      title: "10 Tips for Better Content",
-      status: "draft",
-      createdAt: new Date(Date.now() - 86400000 * 5),
-      updatedAt: new Date(Date.now() - 86400000),
-    },
-  ]);
+  // Publications state - loaded from API
+  const [publications, setPublications] = React.useState<Publication[]>([]);
+  const [isLoadingPublications, setIsLoadingPublications] =
+    React.useState(true);
   const [activePublicationId, setActivePublicationId] = React.useState<
     string | null
-  >("1");
+  >(null);
 
   // Per-publication data store
   const [publicationData, setPublicationData] = React.useState<
     Record<string, PublicationData>
-  >({
-    "1": { messages: [], editorContent: "", phase: "idle" },
-    "2": { messages: [], editorContent: "", phase: "idle" },
-  });
+  >({});
+
+  // Fetch publications from API
+  React.useEffect(() => {
+    const fetchPublications = async () => {
+      try {
+        const response = await fetch("/api/publications");
+        if (!response.ok) throw new Error("Failed to fetch");
+        const data = await response.json();
+
+        // Map database publications to UI format
+        const mappedPublications: Publication[] = data.map(
+          (pub: {
+            id: number;
+            targetKeyword: string;
+            status: string;
+            createdAt: string;
+            updatedAt: string;
+          }) => ({
+            id: pub.id.toString(),
+            title: pub.targetKeyword,
+            status: pub.status.toLowerCase() as "draft" | "published",
+            createdAt: new Date(pub.createdAt),
+            updatedAt: new Date(pub.updatedAt),
+          }),
+        );
+
+        setPublications(mappedPublications);
+
+        // Initialize publication data for each publication
+        const initialData: Record<string, PublicationData> = {};
+        mappedPublications.forEach((pub) => {
+          initialData[pub.id] = {
+            messages: [],
+            editorContent: "",
+            phase: "idle",
+          };
+        });
+        setPublicationData(initialData);
+
+        // Set first publication as active if there are any
+        if (mappedPublications.length > 0) {
+          setActivePublicationId(mappedPublications[0].id);
+        }
+      } catch (error) {
+        console.error("Error fetching publications:", error);
+      } finally {
+        setIsLoadingPublications(false);
+      }
+    };
+
+    fetchPublications();
+  }, []);
 
   // Get current publication's data
   const currentData = activePublicationId
@@ -85,34 +122,7 @@ export default function HomePage() {
   };
 
   const handleCreatePublication = () => {
-    setViewMode("form");
-  };
-
-  const handleFormSubmit = (formData: PublicationFormData) => {
-    const newId = Date.now().toString();
-    const newPublication: Publication = {
-      id: newId,
-      title: formData.targetKeyword || "Untitled Publication",
-      status: "draft",
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-    setPublications((prev) => [newPublication, ...prev]);
-    setPublicationData((prev) => ({
-      ...prev,
-      [newId]: {
-        messages: [],
-        editorContent: "",
-        phase: "idle",
-        formData,
-      },
-    }));
-    setActivePublicationId(newId);
-    setViewMode("main");
-  };
-
-  const handleFormCancel = () => {
-    setViewMode("main");
+    router.push("/publication/create");
   };
 
   const handleDeletePublication = (id: string) => {
@@ -276,95 +286,80 @@ export default function HomePage() {
       <PublicationsSidebar
         publications={publications}
         activePublicationId={activePublicationId}
-        onSelectPublication={(id) => {
-          setActivePublicationId(id);
-          setViewMode("main");
-        }}
+        onSelectPublication={setActivePublicationId}
         onCreatePublication={handleCreatePublication}
         onDeletePublication={handleDeletePublication}
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-        className="flex-shrink-0"
+        className="shrink-0"
       />
 
-      {viewMode === "form" ? (
-        /* Form View */
-        <div className="flex-1">
-          <PublicationForm
-            onSubmit={handleFormSubmit}
-            onCancel={handleFormCancel}
+      {/* Chat (center) */}
+      <Card
+        className={`${isEditorCollapsed ? "flex-1" : "w-137.5"} shrink-0 flex flex-col rounded-none border-0 border-x`}
+      >
+        {/* Header */}
+        <header className="border-b px-4 py-3 flex items-center justify-between bg-background/95 backdrop-blur">
+          <div className="flex items-center gap-2 text-primary">
+            <PenLine className="w-5 h-5" />
+            <h1 className="text-lg font-bold">Superwriter</h1>
+          </div>
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            {isEditorCollapsed && (
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsEditorCollapsed(false)}
+                title="Show editor"
+              >
+                <PanelRightOpen className="w-5 h-5" />
+              </Button>
+            )}
+          </div>
+        </header>
+
+        {/* Stepper */}
+        <Stepper currentPhase={currentData.phase} />
+
+        {/* Chat */}
+        <Chat
+          messages={currentData.messages}
+          onSendMessage={handleSendMessage}
+          isLoading={isLoading}
+          className="flex-1"
+        />
+      </Card>
+
+      {/* Editor (right) */}
+      {!isEditorCollapsed && (
+        <div className="flex-1 flex flex-col overflow-hidden">
+          {/* Editor Header */}
+          <header className="border-b px-6 py-3 flex items-center gap-3 bg-muted/30">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setIsEditorCollapsed(true)}
+              className="-ml-2"
+              title="Hide editor"
+            >
+              <PanelRightClose className="w-5 h-5" />
+            </Button>
+            <span className="text-sm font-medium">
+              {activePublicationId
+                ? publications.find((p) => p.id === activePublicationId)?.title
+                : "Select a publication"}
+            </span>
+          </header>
+
+          <Editor
+            content={currentData.editorContent}
+            onChange={(content) =>
+              updateCurrentData({ editorContent: content })
+            }
+            className="flex-1"
           />
         </div>
-      ) : (
-        /* Main View */
-        <>
-          {/* Chat (center) */}
-          <Card className={`${isEditorCollapsed ? 'flex-1' : 'w-[550px]'} flex-shrink-0 flex flex-col rounded-none border-0 border-x`}>
-            {/* Header */}
-            <header className="border-b px-4 py-3 flex items-center justify-between bg-background/95 backdrop-blur">
-              <div className="flex items-center gap-2 text-primary">
-                <PenLine className="w-5 h-5" />
-                <h1 className="text-lg font-bold">Superwriter</h1>
-              </div>
-              <div className="flex items-center gap-1">
-                <ThemeToggle />
-                {isEditorCollapsed && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setIsEditorCollapsed(false)}
-                    title="Show editor"
-                  >
-                    <PanelRightOpen className="w-5 h-5" />
-                  </Button>
-                )}
-              </div>
-            </header>
-
-            {/* Stepper */}
-            <Stepper currentPhase={currentData.phase} />
-
-            {/* Chat */}
-            <Chat
-              messages={currentData.messages}
-              onSendMessage={handleSendMessage}
-              isLoading={isLoading}
-              className="flex-1"
-            />
-          </Card>
-
-          {/* Editor (right) */}
-          {!isEditorCollapsed && (
-            <div className="flex-1 flex flex-col overflow-hidden">
-              {/* Editor Header */}
-              <header className="border-b px-6 py-3 flex items-center gap-3 bg-muted/30">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setIsEditorCollapsed(true)}
-                  className="-ml-2"
-                  title="Hide editor"
-                >
-                  <PanelRightClose className="w-5 h-5" />
-                </Button>
-                <span className="text-sm font-medium">
-                  {activePublicationId
-                    ? publications.find((p) => p.id === activePublicationId)
-                        ?.title
-                    : "Select a publication"}
-                </span>
-              </header>
-
-              <Editor
-                content={currentData.editorContent}
-                onChange={(content) =>
-                  updateCurrentData({ editorContent: content })
-                }
-                className="flex-1"
-              />
-            </div>
-          )}
-        </>
       )}
     </main>
   );
@@ -372,7 +367,7 @@ export default function HomePage() {
 
 function ThemeToggle() {
   const { theme, toggleTheme } = useTheme();
-  
+
   return (
     <Button
       variant="ghost"
