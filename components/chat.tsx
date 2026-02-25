@@ -52,7 +52,7 @@ export function Chat({
           <div className="flex flex-col items-center justify-center h-full text-center text-muted-foreground">
             <Bot className="w-12 h-12 mb-4 opacity-50" />
             <h3 className="text-lg font-medium">Welcome to Superwriter</h3>
-            <p className="text-sm mt-2 max-w-[250px]">
+            <p className="text-sm mt-2 max-w-62.5">
               Start by describing the article you want to generate. I&apos;ll
               guide you through the process.
             </p>
@@ -69,7 +69,7 @@ export function Chat({
               >
                 <div
                   className={cn(
-                    "flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center",
+                    "shrink-0 w-8 h-8 rounded-full flex items-center justify-center",
                     message.role === "user"
                       ? "bg-primary text-primary-foreground"
                       : "bg-muted",
@@ -95,7 +95,7 @@ export function Chat({
             ))}
             {isLoading && (
               <div className="flex gap-3 items-start">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-muted">
+                <div className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-muted">
                   <Bot className="w-4 h-4" />
                 </div>
                 <div className="flex-1 px-4 py-3 rounded-2xl rounded-bl-md bg-muted text-sm">

@@ -51,7 +51,7 @@ export function PublicationsSidebar({
     <div
       className={cn(
         "flex flex-col h-full bg-muted/50 border-r transition-all duration-300",
-        isCollapsed ? "w-[60px]" : "w-[200px]",
+        isCollapsed ? "w-15" : "w-50",
         className,
       )}
     >
@@ -61,7 +61,7 @@ export function PublicationsSidebar({
           onClick={onToggleCollapse}
           variant="ghost"
           size="icon"
-          className="flex-shrink-0 w-8 h-8"
+          className="shrink-0 w-8 h-8"
           title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
         >
           {isCollapsed ? (
@@ -136,7 +136,7 @@ export function PublicationsSidebar({
                 >
                   <FileText
                     className={cn(
-                      "flex-shrink-0 text-muted-foreground",
+                      "shrink-0 text-muted-foreground",
                       isCollapsed ? "w-5 h-5" : "w-4 h-4",
                     )}
                   />

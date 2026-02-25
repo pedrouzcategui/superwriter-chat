@@ -71,7 +71,7 @@ export function TableMenu({ editor }: TableMenuProps) {
         <TableIcon className="w-4 h-4" />
       </ToolbarButton>
       {showMenu && (
-        <div className="absolute top-full left-0 mt-1 bg-popover border rounded-md shadow-lg z-50 min-w-[160px]">
+        <div className="absolute top-full left-0 mt-1 bg-popover border rounded-md shadow-lg z-50 min-w-40">
           <button
             onClick={insertTable}
             className="w-full px-3 py-2 text-left text-sm hover:bg-muted flex items-center gap-2"

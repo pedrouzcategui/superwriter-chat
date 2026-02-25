@@ -44,7 +44,7 @@ export function DownloadMenu({ editor }: DownloadMenuProps) {
         rows.forEach((row, rowIndex) => {
           const cells = Array.from(row.cells);
           const cellContents = cells.map(
-            (cell) => cell.textContent?.trim() || ""
+            (cell) => cell.textContent?.trim() || "",
           );
           markdown += "| " + cellContents.join(" | ") + " |\n";
 
@@ -106,14 +106,11 @@ export function DownloadMenu({ editor }: DownloadMenuProps) {
 
   return (
     <div className="relative" ref={menuRef}>
-      <ToolbarButton
-        onClick={() => setShowMenu(!showMenu)}
-        title="Download"
-      >
+      <ToolbarButton onClick={() => setShowMenu(!showMenu)} title="Download">
         <Download className="w-4 h-4" />
       </ToolbarButton>
       {showMenu && (
-        <div className="absolute top-full left-0 mt-1 bg-popover border rounded-md shadow-lg z-50 min-w-[160px]">
+        <div className="absolute top-full left-0 mt-1 bg-popover border rounded-md shadow-lg z-50 min-w-40">
           <button
             onClick={downloadAsMarkdown}
             className="w-full px-3 py-2 text-left text-sm hover:bg-muted flex items-center gap-2"
