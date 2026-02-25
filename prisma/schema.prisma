@@ -1,0 +1,88 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Enums
+enum ClientStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PageType {
+  LOCATION
+  SERVICE
+  INDUSTRY
+  USE_CASE
+  PRODUCT_COLLECTION
+  COMPARISON_BLOG
+  BLOG_GUIDE
+  METRICS_DATA
+}
+
+enum PublicationStatus {
+  DRAFT
+  PUBLISHED
+}
+
+// Models
+model Client {
+  id                         String       @id @default(cuid())
+  businessName               String
+  status                     ClientStatus @default(ACTIVE)
+  websiteUrl                 String?
+  googleDriveFolderUrl       String?
+  writer411DocumentUrl       String?
+  discoveryPacketDocumentUrl String?
+  createdAt                  DateTime     @default(now())
+  updatedAt                  DateTime     @updatedAt
+
+  publications Publication[]
+
+  @@map("clients")
+}
+
+model Editor {
+  id          String   @id @default(cuid())
+  firstName   String
+  lastName    String
+  fullName    String
+  email       String   @unique
+  slackUserId String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  publications Publication[]
+
+  @@map("editors")
+}
+
+model Publication {
+  id                  Int               @id @default(autoincrement())
+  clientId            String
+  editorId            String
+  targetKeyword       String
+  pageType            PageType
+  status              PublicationStatus @default(DRAFT)
+  coreOffer           String
+  templateUrl         String?
+  specialInstructions String?
+  generalNotes        String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  client Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  editor Editor @relation(fields: [editorId], references: [id], onDelete: Cascade)
+
+  @@map("publications")
+}
